@@ -79,7 +79,7 @@ function planning(D){const M={},add=(k,x)=>(M[k]=M[k]||[]).push(x);
     if(M[k]){vide=null;out.push({k,label:lab(k),it:M[k]})}else if(vide){vide.label=vide.d+" au "+lab(k)}else{vide={vide:true,d:lab(k),label:lab(k)};out.push(vide)}}
   return out}
 // --- voyage : programme et réservations, chiffrés pour les 4 (voyage.json + état partagé) ---
-const U={et:null,pt:"prog",view:"list",rx:null};
+const U={et:null,pt:"prog",view:"list",rx:null,pc:null,pq:null};
 let ES={prog:{},resa:{}},eSyncing=false,eAgain=false;
 const NC={1:["#FFF1B3","#4A3B00"],2:["#FFD9AE","#5C3000"],3:["#FAD0DA","#6B1F38"],4:["#F5B5AC","#6B160E"]},nc=n=>NC[Math.min(Math.max(n,1),4)];
 const MODE={car:["#E6D3BE","#5A3A1E","Voiture"],boat:["#CDE8F7","#17506E","Bateau"],plane:["#1F3A6B","#FFFFFF","Avion"],scooter:["#E3E5E8","#333C47","Scooter"],train:["#E3E5E8","#333C47","Train"],permit:["#EDE6F7","#43296B","Permis"]};
@@ -223,7 +223,18 @@ function resaInfo(id,r,isT){const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
   ${r.tel?`<a class="btn alt" href="tel:${esc(r.tel.replace(/\s/g,""))}">Appeler ${esc(r.tel)}</a>`:""}
   ${r.annulation?`<p class="small"><b>Annulation :</b> ${esc(r.annulation)}</p>`:""}${r.paiement?`<p class="small"><b>Paiement :</b> ${esc(r.paiement)}</p>`:""}
   ${r.code?secret("rc-"+id,"N° de confirmation",r.code):""}${r.pin?secret("rp-"+id,"Code confidentiel",r.pin):""}
-  ${r.lien?`<a class="btn alt" href="${esc(r.lien)}" target="_blank" rel="noopener noreferrer">Ouvrir la réservation</a>`:""}${r.note?`<p class="small">${esc(r.note)}</p>`:""}`}
+  ${r.lien?`<a class="btn alt" href="${esc(r.lien)}" target="_blank" rel="noopener noreferrer">Ouvrir la réservation</a>`:""}${r.note?`<p class="small">${esc(r.note)}</p>`:""}${id==="voiture"&&(VY.phrases||[]).length?`<button class="btn" data-cpt>Phrases pour le comptoir</button>`:""}`}
+// Comptoir : phrases à montrer au loueur, en anglais avec la traduction
+const toCpt=()=>{const t=document.querySelector(".tabs2.t3");if(t)t.scrollIntoView({block:"start"})};
+function comptoir(){const P=VY.phrases||[],C=[...new Set(P.map(x=>x.c))];if(!C.includes(U.pc))U.pc=C[0];
+  if(U.pq!=null&&P[U.pq]){const x=P[U.pq],L=P.map((y,i)=>i).filter(i=>P[i].c===x.c),k=L.indexOf(U.pq);
+    return`<p class="small muted">${esc(x.c)} · ${k+1} / ${L.length} · à montrer à l'agent</p>
+    <div class="card cbig" lang="en"><b>${esc(x.en)}</b><span class="small" lang="fr">${esc(x.fr)}</span></div>
+    <div class="two"><button class="btn alt" data-pqn="${L[k-1]??""}" ${k?"":"disabled"}>Avant</button><button class="btn" data-pqn="${L[k+1]??""}" ${k<L.length-1?"":"disabled"}>Suivante</button></div>
+    <button class="btn alt" data-pql>Retour à la liste</button>`}
+  return`<p class="small muted">Touche une phrase pour l'afficher en grand et la montrer.</p>
+  <div class="chips" role="group" aria-label="Moment">${C.map(c=>`<button data-pc="${esc(c)}" aria-pressed="${c===U.pc}">${esc(c)}</button>`).join("")}</div>
+  ${P.map((x,i)=>x.c===U.pc?`<button class="card phr" data-pq="${i}"><b lang="en">${esc(x.en)}</b><span class="small muted">${esc(x.fr)}</span></button>`:"").join("")}`}
 function resaForm(id,r,isT){return`<form class="rf" data-rf="${esc(id)}" data-statut="${esc(r.statut||"todo")}" autocomplete="off">
   <div class="seg" role="group" aria-label="Statut"><button type="button" data-rstat="todo" aria-pressed="${r.statut!=="ok"&&r.statut!=="wait"}">À réserver</button><button type="button" data-rstat="wait" aria-pressed="${r.statut==="wait"}">En attente</button><button type="button" data-rstat="ok" aria-pressed="${r.statut==="ok"}">Réservé</button></div>
   <label class="small">${isT?"Loueur ou compagnie":"Plateforme ou hôtel"}<input class="fi" name="plateforme" maxlength="80" value="${esc(r.plateforme||"")}"></label>
@@ -239,8 +250,8 @@ const V2={
   return`<span class="kick">Carnet</span><h1 class="h">Taïwan · ${esc(dShort(VY.debut))} → ${esc(dShort(VY.fin))}</h1><p class="small muted">${n} nuits · ${E.length} étapes · ${ok}/${E.length} logements · ${VY.transports_resa.filter(t=>isOk(t.id)).length}/${VY.transports_resa.length} transports réservés</p>
   <section class="now" aria-live="polite"><span class="eb">${esc(s.eb)}</span><span class="t">${esc(s.t)}</span><span class="small">${esc(s.s)}</span></section>
   ${cal()}
-  <div class="tabs2" role="tablist"><button role="tab" data-view="list" aria-selected="${U.view==="list"}">Étapes et réservations</button><button role="tab" data-view="map" aria-selected="${U.view==="map"}">Carte</button></div>
-  ${U.view==="map"?carte():etapeList()}<p class="small muted" id="eSt" style="text-align:center"></p>`},
+  <div class="tabs2 t3" role="tablist"><button role="tab" data-view="list" aria-selected="${U.view==="list"}">Étapes</button><button role="tab" data-view="map" aria-selected="${U.view==="map"}">Carte</button>${(VY.phrases||[]).length?`<button role="tab" data-view="cpt" aria-selected="${U.view==="cpt"}">Comptoir</button>`:""}</div>
+  ${U.view==="map"?carte():U.view==="cpt"?comptoir():etapeList()}<p class="small muted" id="eSt" style="text-align:center"></p>`},
  res(){const E=VY.etapes,byId={};E.forEach((e,i)=>byId[e.id]={e,i});const L=VY.urgence_logements.filter(id=>byId[id]),T=VY.transports_resa,ok=L.filter(isOk).length,okT=T.filter(t=>isOk(t.id)).length;
   return`<span class="kick">Carnet</span><h1 class="h">Réservations</h1>
   <div class="two cnt"><div class="card"><span class="small muted">Logements</span><b>${ok} / ${L.length}</b><i class="pg"><i style="width:${Math.max(3,ok/L.length*100)}%"></i></i></div><div class="card"><span class="small muted">Transports</span><b>${okT} / ${T.length}</b><i class="pg"><i style="width:${Math.max(3,okT/T.length*100)}%"></i></i></div></div>
@@ -287,13 +298,19 @@ const V={
   <h2 class="sec" style="margin-top:0">Sur place, à Taïwan</h2>
   ${D.urgences.map(u=>`<div class="card"><b>${esc(u.nom)}</b>${u.note?`<span class="small muted">${esc(u.note)}</span>`:""}<div class="call"><b>${esc(u.tel)}</b><a href="tel:${esc(u.tel.replace(/[^+\d]/g,""))}">Appeler</a></div></div>`).join("")}
   <h2 class="sec">Avant de partir</h2>${D.avant.map(t=>`<div class="card"><b>${esc(t.titre)}</b><span class="small">${esc(t.texte)}</span></div>`).join("")}
+  ${VY&&VY.assurance?`<h2 class="sec">Assurance</h2><div class="card">${VY.assurance.lignes.map(([k,v])=>`<b>${esc(k)}</b><span class="small">${esc(v)}</span>`).join("")}${/^https:\/\//.test(VY.assurance.lien||"")?`<a class="btn alt" href="${esc(VY.assurance.lien)}" target="_blank" rel="noopener noreferrer">${esc(VY.assurance.lien_t||"Ouvrir les documents")}</a>`:""}</div>`:""}
   <div class="foot"><span>Mis à jour le ${esc(up)}</span><button class="btn alt" id="lockBtn">Verrouiller sur cet appareil</button></div>`}};
 function render(){const T=TABS();root.innerHTML=`<main class="page">${V[tab]()}</main><nav class="nav" style="grid-template-columns:repeat(${T.length},minmax(0,1fr))" aria-label="Rubriques">${T.map(([k,l])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${l}</button>`).join("")}</nav>`;scrollTo(0,0);if(tab==="bud")budOpen();if(tab==="todo")todoOpen();if(tab==="voy"||tab==="res")etatOpen();if(tab==="voy"&&U.view==="map"&&!U.et)mapOpen()}
 root.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.tab){tab=b.dataset.tab;U.et=null;U.rx=null;render()}
   else if(b.dataset.et){tab="voy";U.et=b.dataset.et;U.pt="prog";U.rx=null;render()}
   else if(b.dataset.back!==undefined){const id=U.et;U.et=null;U.rx=null;render();const x=document.querySelector(`[data-card="${id}"]`);if(x)x.scrollIntoView({block:"center"})}
-  else if(b.dataset.view){U.view=b.dataset.view;render()}
+  else if(b.dataset.view){U.view=b.dataset.view;U.pq=null;render();if(U.view==="cpt")toCpt()}
+  else if(b.dataset.cpt!==undefined){tab="voy";U.et=null;U.rx=null;U.view="cpt";U.pq=null;render();toCpt()}
+  else if(b.dataset.pc){U.pc=b.dataset.pc;render();toCpt()}
+  else if(b.dataset.pq){U.pq=+b.dataset.pq;render();toCpt()}
+  else if(b.dataset.pqn){U.pq=+b.dataset.pqn;render();toCpt()}
+  else if(b.dataset.pql!==undefined){U.pq=null;render();toCpt()}
   else if(b.dataset.mz){b.dataset.mz==="all"?(MS.v=MV0.slice(),MS.sel=[],mDraw(),mInfo()):mZoom(b.dataset.mz==="in"?1/1.6:1.6)}
   else if(b.dataset.mc){const k=b.dataset.mc;MS.off[k]=!MS.off[k];b.setAttribute("aria-pressed",!MS.off[k]);mDraw();mInfo()}
   else if(b.dataset.mst){mStage(b.dataset.mst)}
