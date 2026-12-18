@@ -1,7 +1,7 @@
-/* Style « indigo et sable » validé sur les maquettes : fond sable, encre indigo, cartes blanches. Un seul aspect, clair. */
+/* Style « Corail » des maquettes du 18 déc. : papier pêche, encre aubergine, bandeaux corail, cartes pointillées façon billet. Police Lexend et grandes tailles gardées pour la lecture. */
 @font-face{font-family:Lexend;font-weight:400;font-display:swap;src:url(fonts/lexend-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Lexend;font-weight:500 800;font-display:swap;src:url(fonts/lexend-latin-600-normal.woff2) format("woff2")}
-:root{color-scheme:light;--bg:#F6F2EA;--card:#FFFFFF;--fg:#1C2433;--muted:#4D5660;--line:#D9D2C3;--ink:#2B3A67;--ink-fg:#FFFFFF;--nav:#FFFFFF;--nav-fg:#2B3A67;--on:#FFFFFF;--link:#2B3A67;--cor:#2B3A67;--ring:#FBE3D6;--tab:#E7E0D2;--round:Lexend,system-ui,sans-serif;--body:Lexend,system-ui,sans-serif}
+:root{color-scheme:light;--bg:#FBE3D3;--card:#FFF6EF;--fg:#3D1838;--muted:#6E4A62;--line:#F2B3A2;--ink:#3D1838;--ink-fg:#FFFFFF;--nav:#FFFFFF;--nav-fg:#3D1838;--on:#FFFFFF;--link:#3D1838;--cor:#3D1838;--ring:#FFE7C2;--tab:#F6CDBE;--co:#D9533D;--round:Lexend,system-ui,sans-serif;--body:Lexend,system-ui,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--body);letter-spacing:.01em;word-spacing:.06em;-webkit-text-size-adjust:100%}
 h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--round);font-weight:600;text-wrap:balance}button,input{font:inherit;color:inherit}a{color:var(--link)}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}
@@ -97,3 +97,12 @@ label.sec{font:600 19px var(--round)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chips button{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:transparent;color:var(--fg);font:600 15px var(--round);cursor:pointer}.chips button[aria-pressed=true]{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
 .phr{text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%;margin-bottom:8px}.phr b{font:600 18px var(--round)}
 .cbig{padding:28px 18px;text-align:center;gap:14px;border-width:2px}.cbig b{font:700 30px/1.25 var(--round);overflow-wrap:anywhere}
+/* --- Corail --- */
+.card{border:2px dashed var(--line);border-radius:14px}
+.now{background:var(--co);color:#fff}.now::after{border-color:rgba(255,255,255,.45)}
+.kick{color:var(--co)}
+.nav{border-top:3px solid var(--co)}
+.sec{color:var(--fg)}
+.cbig{border:3px solid var(--ink);background:#fff}
+.phr{border-left:6px solid var(--co)}
+.chips button{background:#fff}
