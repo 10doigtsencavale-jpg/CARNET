@@ -122,12 +122,15 @@ async function ideaToggle(id){if(!canW())return;const on=!(ES.prog[id]&&ES.prog[
 function cal(){const E=VY.etapes,w0=(()=>{const d=DD(VY.debut),k=(d.getUTCDay()+6)%7;return addD(VY.debut,-k)})(),fin=VY.fin,weeks=[];
   const today=key(nowD(),TZ.TPE),inT=s=>s>=VY.debut&&s<=fin,hol=s=>/-12-25$|-01-01$/.test(s);
   const pieces=(du,au,w)=>{const a=w,b=addD(w,6);if(au<a||du>b)return null;const s=du<a?a:du,e=au>b?b:au;return{c1:Math.round((DD(s)-DD(a))/864e5)+1,c2:Math.round((DD(e)-DD(a))/864e5)+1,l:du<a,r:au>b}};
-  const bar=(p,txt,bg,fg,icon,cls="")=>`<span class="bar ${cls}" style="grid-column:${p.c1}/${p.c2+1};background:${bg};color:${fg};border-radius:${p.l&&p.r?"0":p.l?"0 5px 5px 0":p.r?"5px 0 0 5px":"5px"}">${icon?mic(icon,13):""}<span>${esc(txt)}</span></span>`;
+  // un appui sur le calendrier ouvre le même détail que la liste dessous
+  const stAt=d=>E.find(e=>d>=e.du&&d<addD(e.du,e.nuits))||(d<=E[0].du?E[0]:E[E.length-1]);
+  const go=d=>` data-et="${esc(stAt(d).id)}"`,goT=(t,d)=>{const r=VY.transports_resa.find(x=>x.kind===t.mode&&x.du>=t.du&&x.du<=t.au);return r?` data-calrx="${esc(r.id)}"`:go(d)};
+  const bar=(p,txt,bg,fg,icon,cls="",at="")=>`<${at?"button":"span"} class="bar ${cls}"${at} style="grid-column:${p.c1}/${p.c2+1};background:${bg};color:${fg};border-radius:${p.l&&p.r?"0":p.l?"0 5px 5px 0":p.r?"5px 0 0 5px":"5px"}">${icon?mic(icon,13):""}<span>${esc(txt)}</span></${at?"button":"span"}>`;
   for(let w=w0;w<=fin;w=addD(w,7)){const days=[...Array(7)].map((_,i)=>addD(w,i));
-    const L1=E.map(e=>{const p=pieces(e.du,addD(e.du,e.nuits-1),w);if(!p)return"";const n=p.c2-p.c1+1,c=nc(e.nuits);return bar(p,n>=3?shortN(e.nom)+" · "+e.nuits+" "+nw(e.nuits):n===2?shortN(e.nom)+" · "+e.nuits+" n":shortN(e.nom),c[0],c[1],"","st")}).join("")+(days.includes(fin)?bar(pieces(fin,fin,w),"Départ","#6B7470","#FFFFFF",""):"");
-    const L2=VY.transports.map(t=>{const p=pieces(t.du,t.au,w);if(!p)return"";const m=MODE[t.mode];return bar(p,"",m[0],m[1],t.mode)}).join("");
-    const L3=VY.evenements.map(v=>{const p=pieces(v.d,v.d,w);if(!p)return"";return v.k==="plane"?bar(p,v.t,MODE.plane[0],MODE.plane[1],"plane"):v.k==="nye"?bar(p,v.t,"#EDE6F7","#43296B","","ev nye"):bar(p,v.t,"#FFFFFF","var(--fg)","","ev")}).join("");
-    weeks.push(`<div class="wk"><div class="g7">${days.map(d=>`<span class="dn${inT(d)?" in":""}${hol(d)?" hol":""}${d===today?" tod":""}">${fd(d,{day:"numeric"})}</span>`).join("")}</div>${[L1,L2,L3].filter(x=>x).map(x=>`<div class="g7 ln7">${x}</div>`).join("")}</div>`)}
+    const L1=E.map(e=>{const p=pieces(e.du,addD(e.du,e.nuits-1),w);if(!p)return"";const n=p.c2-p.c1+1,c=nc(e.nuits);return bar(p,n>=3?shortN(e.nom)+" · "+e.nuits+" "+nw(e.nuits):n===2?shortN(e.nom)+" · "+e.nuits+" n":shortN(e.nom),c[0],c[1],"","st",` data-et="${esc(e.id)}"`)}).join("")+(days.includes(fin)?bar(pieces(fin,fin,w),"Départ","#6B7470","#FFFFFF","","",go(fin)):"");
+    const L2=VY.transports.map(t=>{const p=pieces(t.du,t.au,w);if(!p)return"";const m=MODE[t.mode];return bar(p,"",m[0],m[1],t.mode,"",goT(t,t.du))}).join("");
+    const L3=VY.evenements.map(v=>{const p=pieces(v.d,v.d,w);if(!p)return"";return v.k==="plane"?bar(p,v.t,MODE.plane[0],MODE.plane[1],"plane","",go(v.d)):v.k==="nye"?bar(p,v.t,"#EDE6F7","#43296B","","ev nye",go(v.d)):bar(p,v.t,"#FFFFFF","var(--fg)","","ev",go(v.d))}).join("");
+    weeks.push(`<div class="wk"><div class="g7">${days.map(d=>inT(d)?`<button class="dn in${hol(d)?" hol":""}${d===today?" tod":""}"${go(d)}>${fd(d,{day:"numeric"})}</button>`:`<span class="dn${hol(d)?" hol":""}${d===today?" tod":""}">${fd(d,{day:"numeric"})}</span>`).join("")}</div>${[L1,L2,L3].filter(x=>x).map(x=>`<div class="g7 ln7">${x}</div>`).join("")}</div>`)}
   return`<section class="cal card" aria-label="Calendrier du voyage"><div class="g7 wd">${["lun.","mar.","mer.","jeu.","ven.","sam.","dim."].map(x=>`<span>${x}</span>`).join("")}</div>${weeks.join("")}</section>
   <div class="lg">${[1,2,3,4].map(n=>`<span><i style="background:${NC[n][0]}"></i>${n===4?"4 nuits et +":n+" "+nw(n)}</span>`).join("")}</div>
   <div class="lg">${["car","boat","plane","scooter","train"].map(m=>`<span class="chip" style="background:${MODE[m][0]};color:${MODE[m][1]}">${mic(m,14)}${MODE[m][2]}</span>`).join("")}</div>`}
@@ -306,6 +309,7 @@ root.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b
   else if(b.dataset.et){tab="voy";U.et=b.dataset.et;U.pt="prog";U.rx=null;render()}
   else if(b.dataset.back!==undefined){const id=U.et;U.et=null;U.rx=null;render();const x=document.querySelector(`[data-card="${id}"]`);if(x)x.scrollIntoView({block:"center"})}
   else if(b.dataset.view){U.view=b.dataset.view;U.pq=null;render();if(U.view==="cpt")toCpt()}
+  else if(b.dataset.calrx){const id=b.dataset.calrx;tab="voy";U.et=null;U.view="list";U.rx=id;render();const x=document.getElementById("rx-"+id);if(x)x.scrollIntoView({block:"start"})}
   else if(b.dataset.cpt!==undefined){tab="voy";U.et=null;U.rx=null;U.view="cpt";U.pq=null;render();toCpt()}
   else if(b.dataset.pc){U.pc=b.dataset.pc;render();toCpt()}
   else if(b.dataset.pq){U.pq=+b.dataset.pq;render();toCpt()}

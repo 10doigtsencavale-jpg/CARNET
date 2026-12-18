@@ -106,3 +106,4 @@ label.sec{font:600 19px var(--round)}
 .cbig{border:3px solid var(--ink);background:#fff}
 .phr{border-left:6px solid var(--co)}
 .chips button{background:#fff}
+button.bar,button.dn{border:0;font:inherit;cursor:pointer;min-width:0;margin:0}button.dn{background:transparent;color:inherit;padding:0}button.bar:active,button.dn:active{opacity:.7}
