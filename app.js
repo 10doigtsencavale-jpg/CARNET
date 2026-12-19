@@ -46,6 +46,9 @@ const nowD=()=>window.__NOW?new Date(window.__NOW):new Date();
 const fmt=(d,tz,o)=>new Intl.DateTimeFormat("fr-FR",{timeZone:tz,...o}).format(d);
 const hm=(d,tz)=>fmt(d,tz,{hour:"2-digit",minute:"2-digit"});
 const day=(d,tz)=>fmt(d,tz,{weekday:"long",day:"numeric",month:"long"});
+const dayS=(d,tz)=>fmt(d,tz,{weekday:"short",day:"numeric",month:"short"});
+const CLK=[["MRS","France"],["IST","Turquie"],["TPE","Taïwan"]];
+const clocks3=()=>{const n=nowD();return`<div class="clocks c3" aria-label="Heures">${CLK.map(([k,l])=>`<div class="clock${k==="TPE"?" tw":""}"><span>${l}</span><b data-tz="${k}">${hm(n,TZ[k])}</b><em data-tzd="${k}">${dayS(n,TZ[k])}</em></div>`).join("")}</div>`};
 const TZ={MRS:"Europe/Paris",IST:"Europe/Istanbul",TPE:"Asia/Taipei"};
 const dur=m=>Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");
 function status(D){const n=nowD(),L=D.vols.map(v=>({...v,d:new Date(v.dep),a:new Date(v.arr)})),[a1,a2,r1,r2]=L;
@@ -251,6 +254,7 @@ function resaRow(id,nuits,titre,sous,isT,icon){const r=resa(id),ok=r.statut==="o
 const V2={
  voy(){if(U.et)return etape();const E=VY.etapes,n=E.reduce((a,e)=>a+e.nuits,0),ok=E.filter(e=>isOk(e.id)).length,s=status(D);
   return`<span class="kick">Carnet</span><h1 class="h">Taïwan · ${esc(dShort(VY.debut))} → ${esc(dShort(VY.fin))}</h1><p class="small muted">${n} nuits · ${E.length} étapes · ${ok}/${E.length} logements · ${VY.transports_resa.filter(t=>isOk(t.id)).length}/${VY.transports_resa.length} transports réservés</p>
+  ${clocks3()}
   <section class="now" aria-live="polite"><span class="eb">${esc(s.eb)}</span><span class="t">${esc(s.t)}</span><span class="small">${esc(s.s)}</span></section>
   ${cal()}
   <div class="tabs2 t3" role="tablist"><button role="tab" data-view="list" aria-selected="${U.view==="list"}">Étapes</button><button role="tab" data-view="map" aria-selected="${U.view==="map"}">Carte</button>${(VY.phrases||[]).length?`<button role="tab" data-view="cpt" aria-selected="${U.view==="cpt"}">Comptoir</button>`:""}</div>
@@ -272,8 +276,8 @@ const V={
  voy(){return V2.voy()},res(){return V2.res()},
  now(){const s=status(D),n=nowD(),next=D.vols.find(v=>new Date(v.dep)>n);return `<h1 class="h">${esc(D.titre)}</h1>
   <section class="now" aria-live="polite"><span class="eb">${esc(s.eb)}</span><span class="t">${esc(s.t)}</span><span>${esc(s.s)}</span></section>
-  <div class="clocks"><div class="clock"><b id="cT">${hm(n,TZ.TPE)}</b><span>Taïwan</span><em id="dT">${day(n,TZ.TPE)}</em></div><div class="clock"><b id="cF">${hm(n,TZ.MRS)}</b><span>France</span><em id="dF">${day(n,TZ.MRS)}</em></div></div>
-  <p class="small muted">Taïwan a 7 h d'avance sur la France en hiver.</p>
+  ${clocks3()}
+  <p class="small muted">Turquie : +2 h sur la France. Taïwan : +7 h sur la France en hiver.</p>
   ${next?`<h2 class="sec">Prochain vol</h2>${legCard(next)}`:""}`},
  vol(){const[a,b,c,e]=D.vols;const rs=D.reservation||{};return `<h1 class="h">Vols</h1>
   ${rs.code?`<div class="card">${secret("sC","Code de réservation "+esc(rs.cie||""),rs.code)}${(rs.billets||[]).map((x,i)=>secret("sB"+i,"Billet "+x[0],x[1])).join("")}</div>`:""}
@@ -430,7 +434,7 @@ async function todoOpen(){$("#tF").onsubmit=async e=>{e.preventDefault();const v
   drawT();await loadLocal();drawT();sync()}
 async function initB(priv){ME=priv;B=null;if(window.__DEMO_B){B=window.__DEMO_B.acces;BS=window.__DEMO_B.etat;return}
   if(F&&F.prive){try{const o=await openEnv(F.prive,priv);if(o&&o.budget)B=o.budget}catch(e){}}}
-function start(data,when){D=data;up=when;if(VY&&tab==="now")tab="voy";render();clearInterval(tick);tick=setInterval(()=>{const a=$("#cT"),f=$("#cF"),n=nowD();if(a){a.textContent=hm(n,TZ.TPE);f.textContent=hm(n,TZ.MRS);$("#dT").textContent=day(n,TZ.TPE);$("#dF").textContent=day(n,TZ.MRS)}},2e4)}
+function start(data,when){D=data;up=when;if(VY&&tab==="now")tab="voy";render();clearInterval(tick);tick=setInterval(()=>{const n=nowD();document.querySelectorAll("[data-tz]").forEach(x=>x.textContent=hm(n,TZ[x.dataset.tz]));document.querySelectorAll("[data-tzd]").forEach(x=>x.textContent=dayS(n,TZ[x.dataset.tzd]))},15e3)}
 async function loadFile(){const r=await fetch("carnet.json");if(!r.ok)throw 0;return r.json()}
 const stamp=f=>new Date(f.updated).toLocaleDateString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
 let F;
