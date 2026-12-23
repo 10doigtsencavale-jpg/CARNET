@@ -109,3 +109,4 @@ label.sec{font:600 19px var(--round)}
 button.bar,button.dn{border:0;font:inherit;cursor:pointer;min-width:0;margin:0}button.dn{background:transparent;color:inherit;padding:0}button.bar:active,button.dn:active{opacity:.7}
 
 .clocks.c3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.c3 .clock{padding:10px 8px;text-align:center}.c3 .clock b{font-size:26px}.c3 .clock span{font-size:14px;font-weight:600;color:var(--ink)}.c3 .clock em{font-size:13px;color:var(--muted)}.c3 .clock.tw{border-color:var(--co,#D9533D);border-width:2px}.c3 .clock.tw b{color:var(--co,#D9533D)}
+.idea{flex-wrap:wrap}.idea .il{flex:1 0 100%;padding:0}.inf{flex:1 0 100%;margin:0;display:flex;flex-direction:column;gap:6px;font-size:15px}.inf>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}.inf dt{font-weight:600}.inf dd{margin:0}.inf .wa{background:#FFF1C7;color:#5E4300;border-radius:8px;padding:8px;margin:0 -8px}
