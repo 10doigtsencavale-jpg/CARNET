@@ -98,7 +98,7 @@ const resa=id=>{const a=(VY.resa_init||{})[id],b=ES.resa[id];return(!a?b:!b?a:(b
 const isOk=id=>resa(id).statut==="ok",isWait=id=>resa(id).statut==="wait",stLab=id=>isOk(id)?"Réservé":isWait(id)?"En attente":"À réserver",stCls=id=>isOk(id)?"ok":isWait(id)?"wait":"";
 async function initV(priv){VY=null;ES={prog:{},resa:{}};if(VF&&VF.data){try{VY=await openEnv(VF.data,priv)}catch(e){}
   // idées ajoutées pendant le voyage : fichier chiffré à part (idees.json), rangé par étape
-  if(VY&&XF&&XF.data){try{const X=await openEnv(XF.data,priv);for(const e of VY.etapes)for(const x of (X&&X[e.id])||[])if(!e.idees.some(y=>y.id===x.id))e.idees.push(x)}catch(e){}}}}
+  if(VY&&XF&&XF.data){try{const X=await openEnv(XF.data,priv);for(const e of VY.etapes)for(const x of (X&&X[e.id])||[]){const y=e.idees.find(y=>y.id===x.id);if(y)Object.assign(y,x);else if(x.t)e.idees.push(x)}}catch(e){}}}}
 const EK="carnet_etat",eApi=()=>`https://api.github.com/repos/${VY.etat.repo}/contents/${VY.etat.path}`,allPubs=()=>F.slots.map(s=>s.pub);
 async function eSave(dirty){try{localStorage.setItem(EK,JSON.stringify({env:await sealEnv(ES,allPubs()),dirty}))}catch(e){}}
 async function eLoad(){try{const x=JSON.parse(localStorage.getItem(EK));if(x){const o=await openEnv(x.env,ME);if(o)ES=mergeE(ES,o);return!!x.dirty}}catch(e){}return false}
