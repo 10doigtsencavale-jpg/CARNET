@@ -98,7 +98,9 @@ const resa=id=>{const a=(VY.resa_init||{})[id],b=ES.resa[id];return(!a?b:!b?a:(b
 const isOk=id=>resa(id).statut==="ok",isWait=id=>resa(id).statut==="wait",stLab=id=>isOk(id)?"Réservé":isWait(id)?"En attente":"À réserver",stCls=id=>isOk(id)?"ok":isWait(id)?"wait":"";
 async function initV(priv){VY=null;ES={prog:{},resa:{}};if(VF&&VF.data){try{VY=await openEnv(VF.data,priv)}catch(e){}
   // idées ajoutées pendant le voyage : fichier chiffré à part (idees.json), rangé par étape
-  if(VY&&XF&&XF.data){try{const X=await openEnv(XF.data,priv);for(const e of VY.etapes)for(const x of (X&&X[e.id])||[]){const y=e.idees.find(y=>y.id===x.id);if(y)Object.assign(y,x);else if(x.t)e.idees.push(x)}}catch(e){}}}}
+  if(VY&&XF&&XF.data){try{const X=await openEnv(XF.data,priv);for(const e of VY.etapes)for(const x of (X&&X[e.id])||[]){const y=e.idees.find(y=>y.id===x.id);if(y)Object.assign(y,x);else if(x.t)e.idees.push(x)}
+    // réservations et transports mis à jour pendant le voyage
+    if(X&&X.resa)VY.resa_init={...VY.resa_init,...X.resa};for(const t of (X&&X.transports)||[]){const y=VY.transports_resa.find(y=>y.id===t.id);if(y)Object.assign(y,t)}}catch(e){}}}}
 const EK="carnet_etat",eApi=()=>`https://api.github.com/repos/${VY.etat.repo}/contents/${VY.etat.path}`,allPubs=()=>F.slots.map(s=>s.pub);
 async function eSave(dirty){try{localStorage.setItem(EK,JSON.stringify({env:await sealEnv(ES,allPubs()),dirty}))}catch(e){}}
 async function eLoad(){try{const x=JSON.parse(localStorage.getItem(EK));if(x){const o=await openEnv(x.env,ME);if(o)ES=mergeE(ES,o);return!!x.dirty}}catch(e){}return false}
@@ -225,13 +227,18 @@ function etape(){const E=VY.etapes,i=E.findIndex(e=>e.id===U.et),e=E[i];if(!e){U
   ${U.pt==="prog"?e.jours.map(j=>`<article class="card dj"><b>${esc(dLong(j.d))}</b><span>${esc(j.t)}</span></article>`).join("")+(added.length?`<h2 class="sec">Ajouté depuis les idées</h2>${added.map(x=>`<div class="card ad"><b>${esc(x.t)}</b>${ro?"":`<button class="sm" data-idea="${esc(x.id)}">Retirer</button>`}</div>`).join("")}`:"")
   :`<p class="small muted">Nos recommandations. ${ro?"Seuls les 2 téléphones du voyage peuvent les ajouter au programme.":"Ajoutez celles qui vous tentent au programme."}</p>${e.idees.map(x=>{const on=ES.prog[x.id]&&ES.prog[x.id].on,k=CAT[x.cat]||CAT.Culture;return`<div class="card idea"><span class="it"><span><i class="cat" style="background:${k[0]};color:${k[1]}">${esc(x.cat)}</i> <b>${esc(x.t)}</b></span><small class="muted">${esc(x.n)}</small></span>${ro?(on?'<span class="rs ok">Au programme</span>':""):`<button class="tg${on?" on":""}" data-idea="${esc(x.id)}" aria-pressed="${!!on}">${on?"✓ Au programme":"Ajouter"}</button>`}${infosH(x)}<div class="eb2 il"><a class="btn sm2" href="${esc(gmaps(x.q||x.t+", "+e.nom+", Taiwan"))}" target="_blank" rel="noopener noreferrer">${mic("map",16)}Google Maps</a>${x.geo?`<button class="btn alt sm2" data-mid="${esc(x.id)}">Voir sur la carte</button>`:""}</div></div>`}).join("")}`}
   <p class="small muted" id="eSt" style="text-align:center"></p>`}
+// QR code : une ligne = un nombre hexadécimal, dessiné en noir sur blanc (marge de 4 cases)
+const qrSvg=(m,t)=>{const n=m.length;let p="";m.forEach((h,y)=>[...parseInt(h,16).toString(2).padStart(n,"0")].forEach((c,x)=>{if(c==="1")p+=`M${x+4} ${y+4}h1v1h-1z`}));
+  return`<svg class="qr" viewBox="0 0 ${n+8} ${n+8}" role="img" aria-label="QR code ${esc(t)}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n+8}v${n+8}H0z"/><path fill="#000" d="${p}"/></svg>`};
+const billetsH=r=>(r.billets||[]).map(([t,c,m])=>`<figure class="qrb"><b>${esc(t)}</b>${qrSvg(m,t)}<figcaption>${esc(c)}</figcaption></figure>`).join("");
+const horH=r=>r.horaires?`<div class="hor">${r.horaires.map(([t,L])=>`<div><b>${esc(t)}</b>${L.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`).join("")}</div>${r.horaires_n?`<p class="small muted">${esc(r.horaires_n)}</p>`:""}`:"";
 function resaInfo(id,r,isT){const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`:"";
-  return`${r.nom?`<b class="t2">${esc(r.nom)}</b>`:""}${kv(isT?"Loueur":"Plateforme",r.plateforme)}${kv("Prix",r.prix)}${isT?"":kv("Petit-déj.",r.petitdej)}${kv("Arrivée",r.arrivee)}${kv("Départ",r.depart)}
+  return`${r.nom?`<b class="t2">${esc(r.nom)}</b>`:""}${kv(r.billets?"Compagnie":isT?"Loueur":"Plateforme",r.plateforme)}${kv("Prix",r.prix)}${isT?"":kv("Petit-déj.",r.petitdej)}${kv("Arrivée",r.arrivee)}${kv("Départ",r.depart)}
   ${r.adresse?`<p class="small"><b>Adresse :</b> ${esc(r.adresse)}${r.adresse_zh?`<br><span lang="zh-Hant">${esc(r.adresse_zh)}</span>`:""}</p>`:""}
   ${r.maps?`<a class="btn" href="${esc(r.maps)}" target="_blank" rel="noopener noreferrer">Voir dans Google Maps</a>`:""}
   ${r.tel?`<a class="btn alt" href="tel:${esc(r.tel.replace(/\s/g,""))}">Appeler ${esc(r.tel)}</a>`:""}
   ${r.annulation?`<p class="small"><b>Annulation :</b> ${esc(r.annulation)}</p>`:""}${r.paiement?`<p class="small"><b>Paiement :</b> ${esc(r.paiement)}</p>`:""}
-  ${r.code?secret("rc-"+id,"N° de confirmation",r.code):""}${r.pin?secret("rp-"+id,"Code confidentiel",r.pin):""}
+  ${r.code?(r.billets?kv("N° de réservation",r.code):secret("rc-"+id,"N° de confirmation",r.code)):""}${billetsH(r)}${horH(r)}${r.pin?secret("rp-"+id,"Code confidentiel",r.pin):""}
   ${r.lien?`<a class="btn alt" href="${esc(r.lien)}" target="_blank" rel="noopener noreferrer">Ouvrir la réservation</a>`:""}${r.note?`<p class="small">${esc(r.note)}</p>`:""}${id==="voiture"&&(VY.phrases||[]).length?`<button class="btn" data-cpt>Phrases pour le comptoir</button>`:""}`}
 // Comptoir : phrases à montrer au loueur, en anglais avec la traduction
 const toCpt=()=>{const t=document.querySelector(".tabs2.t3");if(t)t.scrollIntoView({block:"start"})};
