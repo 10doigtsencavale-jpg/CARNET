@@ -124,7 +124,10 @@ async function eSync(force){if(window.__DEMO||!VY)return;if(eSyncing){eAgain=tru
   eSyncing=false;if(tab==="voy"||tab==="res"){const y=scrollY;render();scrollTo(0,y)}if(eAgain){eAgain=false;eSync()}}
 let eOpened=false;async function etatOpen(){if(eOpened)return;eOpened=true;await eLoad();const y=scrollY;render();scrollTo(0,y);eSync()}
 addEventListener("online",()=>{if(VY)eSync()});
-async function ideaToggle(id){if(!canW())return;const on=!(ES.prog[id]&&ES.prog[id].on);ES.prog={...ES.prog,[id]:{on,maj:Date.now()}};await eSave(true);const y=scrollY;render();scrollTo(0,y);eSync(true)}
+// suivi d'une idée : "" en attente, "fait", "non" (retirée)
+const iSt=id=>(ES.prog[id]&&ES.prog[id].st)||"";
+const ideaToggle=id=>ideaSet(id,{on:!(ES.prog[id]&&ES.prog[id].on)});
+async function ideaSet(id,ch){if(!canW())return;ES.prog={...ES.prog,[id]:{on:false,...ES.prog[id],...ch,maj:Date.now()}};await eSave(true);const y=scrollY;render();scrollTo(0,y);eSync(true)}
 // calendrier
 function cal(){const E=VY.etapes,w0=(()=>{const d=DD(VY.debut),k=(d.getUTCDay()+6)%7;return addD(VY.debut,-k)})(),fin=VY.fin,weeks=[];
   const today=key(nowD(),TZ.TPE),inT=s=>s>=VY.debut&&s<=fin,hol=s=>/-12-25$|-01-01$/.test(s);
@@ -154,7 +157,7 @@ function mPoints(){const E=VY.etapes,P=[],seen={};
   E.forEach((e,i)=>{if(!e.geo)return;const k=e.geo.join();if(seen[k]){seen[k].lab=e.pinLabel||seen[k].lab;seen[k].ids.push(e.id);seen[k].n=Math.max(seen[k].n,e.nuits);return}
     seen[k]={kind:"et",id:e.id,ids:[e.id],i,e,n:e.nuits,lab:e.pinLabel||String(i+1),geo:e.geo,f:"Logements"};P.push(seen[k])});
   (VY.reperes||[]).forEach(r=>P.push({kind:"rep",id:r.id,r,geo:r.geo,f:"Voiture"}));
-  E.forEach((e,i)=>e.idees.forEach(x=>{if(x.geo)P.push({kind:"id",id:x.id,x,e,i,geo:x.geo,f:x.cat})}));
+  E.forEach((e,i)=>e.idees.forEach(x=>{if(x.geo&&iSt(x.id)!=="non")P.push({kind:"id",id:x.id,x,e,i,geo:x.geo,f:x.cat})}));
   return P.filter(p=>!MS.off[p.f])}
 function mGeo(id){const e=VY.etapes.find(e=>e.id===id);if(e)return e.geo;const r=(VY.reperes||[]).find(r=>r.id===id);return r&&r.geo}
 function mSvg(){const v=MS.v,el=$("#tmS"),cw=(el&&el.clientWidth)||340,u=v[2]/cw,P=mPoints();
@@ -177,7 +180,7 @@ function mInfo(){const box=$("#tmI");if(!box)return;const P=mPoints(),L=MS.sel.m
     if(p.kind==="rep")return`<div class="card mi1"><span class="mt"><span class="badge" style="background:#8A5A2B;color:#fff">${mic("car",16)}</span><span><b>${esc(p.r.t)}</b><small>${esc(p.r.n)}</small></span></span>
       <div class="eb2"><a class="btn sm2" href="${esc(gmaps(p.r.q))}" target="_blank" rel="noopener noreferrer">${mic("map",16)}Google Maps</a></div></div>`;
     const on=ES.prog[p.id]&&ES.prog[p.id].on,col=MCAT[p.x.cat]||"#555";
-    return`<div class="card mi1"><span class="mt"><i class="mdot" style="background:${col}"></i><span><b>${esc(p.x.t)}</b><small class="muted">${esc(p.x.cat)} · étape ${p.i+1}, ${esc(p.e.nom)}${on?" · ✓ au programme":""}</small></span></span><span class="small">${esc(p.x.n)}</span>${infosH(p.x)}
+    return`<div class="card mi1"><span class="mt"><i class="mdot" style="background:${col}"></i><span><b>${esc(p.x.t)}</b><small class="muted">${esc(p.x.cat)} · étape ${p.i+1}, ${esc(p.e.nom)}${iSt(p.id)==="fait"?" · ✓ fait":on?" · ✓ au programme":""}</small></span></span><span class="small">${esc(p.x.n)}</span>${infosH(p.x)}
       <div class="eb2"><a class="btn sm2" href="${esc(gmaps(p.x.q||p.x.t+", "+p.e.nom+", Taiwan"))}" target="_blank" rel="noopener noreferrer">${mic("map",16)}Google Maps</a><button class="btn alt sm2" data-et="${esc(p.e.id)}">Voir l'étape</button></div></div>`}).join("")}
 function mDraw(){const s=$("#tmS");if(!s)return;s.setAttribute("viewBox",MS.v.join(" "));s.innerHTML=mSvg()}
 function mClamp(v){let[x,y,w,h]=v;w=Math.min(Math.max(w,8),MW*1.3);h=w*MH/MW;x=Math.min(Math.max(x,-60-w/2),460-w/2);y=Math.min(Math.max(y,-20-h/2),740-h/2);return[x,y,w,h]}
@@ -216,16 +219,17 @@ function etapeList(){const T=[...VY.transports_resa].sort((x,y)=>x.du<y.du?-1:1)
     <div class="eb2">${r.maps?`<a class="btn sm2" href="${esc(r.maps)}" target="_blank" rel="noopener noreferrer">${mic("map",16)}Plan</a>`:""}<button class="btn alt sm2" data-etres="${esc(e.id)}">${mic("permit",16)}Réservation</button><button class="btn alt sm2" data-et="${esc(e.id)}">Programme</button></div></div>`)});
   while(ti<T.length)out.push(tr(T[ti++]));return`<div class="stl">${out.join("")}</div>`}
 function etape(){const E=VY.etapes,i=E.findIndex(e=>e.id===U.et),e=E[i];if(!e){U.et=null;return V.voy()}
-  const r=resa(e.id),c=nc(e.nuits),added=e.idees.filter(x=>ES.prog[x.id]&&ES.prog[x.id].on),ro=!canW();
+  const r=resa(e.id),c=nc(e.nuits),added=e.idees.filter(x=>ES.prog[x.id]&&ES.prog[x.id].on),ro=!canW(),att=e.idees.filter(x=>!iSt(x.id)),
+    iGrp=(st,h)=>{const L=e.idees.filter(x=>iSt(x.id)===st);return L.length?`<h2 class="sec">${h} (${L.length})</h2>${L.map(x=>`<div class="card ad${st==="non"?" ko":""}"><b>${st==="fait"?"✓":"✕"} ${esc(x.t)}</b>${ro?"":`<button class="sm" data-ist="" data-iid="${esc(x.id)}" aria-label="Remettre en attente : ${esc(x.t)}">Remettre</button>`}</div>`).join("")}`:""};
   const CAT={Sport:["#E3EEF9","#1F3F6B"],Aventure:["#FBE3D6","#7A2E0B"],Cuisine:["#FFF1C7","#5E4300"],Culture:["#EDE6F7","#43296B"],Nature:["#DDF2E3","#1E4D2E"]};
   return`<button class="lnk" data-back>← Toutes les étapes</button>
   <header class="eth"><div><span class="eb">Étape ${i+1} sur ${E.length}</span><h1>${esc(e.nom)}</h1><span>Arrivée ${esc(dLong(e.du))} · départ ${esc(dLong(addD(e.du,e.nuits)))}</span><span class="small">${e.modes.map(m=>mic(m,15)).join("")} ${esc(e.acces)}</span></div><div class="nb" style="background:${c[0]};color:${c[1]}"><b>${e.nuits}</b><span>${nw(e.nuits)}</span></div></header>
   <section class="card" id="rx-${esc(e.id)}"><div class="kv"><span><b class="t2">Logement</b><br><span class="small">${esc(e.logement.ou)}</span></span><span class="rs ${stCls(e.id)}">${stLab(e.id)}</span></div>
   ${U.rx===e.id?"":r.statut==="ok"||r.statut==="wait"?`<p class="small">${r.nom?`<b>${esc(r.nom)}</b><br>`:""}${esc([r.plateforme,r.prix,r.petitdej?"Petit-déj. : "+r.petitdej.toLowerCase():""].filter(Boolean).join(" · "))}${r.arrivee?`<br>Arrivée : ${esc(r.arrivee)}<br>Départ : ${esc(r.depart||"")}`:""}${r.adresse?`<br>${esc(r.adresse)}`:""}</p>${r.maps?`<a class="btn" href="${esc(r.maps)}" target="_blank" rel="noopener noreferrer">Voir dans Google Maps</a>`:""}`:`<p class="small muted">Idées : ${esc(e.logement.idees)}${e.logement.prix?". Prix indicatif : "+esc(e.logement.prix):""}</p>`}
   <button class="btn alt" data-rx="${esc(e.id)}" aria-expanded="${U.rx===e.id}">${U.rx===e.id?"Masquer les détails":"Détails de la réservation"}</button>${U.rx===e.id?`<div class="rd">${resaInfo(e.id,r,false)}${canW()?resaForm(e.id,r,false):""}</div>`:""}</section>
-  <div class="tabs2" role="tablist"><button role="tab" data-pt="prog" aria-selected="${U.pt==="prog"}">Programme (${e.jours.length+added.length})</button><button role="tab" data-pt="idees" aria-selected="${U.pt==="idees"}">Idées (${e.idees.length})</button></div>
-  ${U.pt==="prog"?e.jours.map(j=>`<article class="card dj"><b>${esc(dLong(j.d))}</b><span>${esc(j.t)}</span></article>`).join("")+(added.length?`<h2 class="sec">Ajouté depuis les idées</h2>${added.map(x=>`<div class="card ad"><b>${esc(x.t)}</b>${ro?"":`<button class="sm" data-idea="${esc(x.id)}">Retirer</button>`}</div>`).join("")}`:"")
-  :`<p class="small muted">Nos recommandations. ${ro?"Seuls les 2 téléphones du voyage peuvent les ajouter au programme.":"Ajoutez celles qui vous tentent au programme."}</p>${e.idees.map(x=>{const on=ES.prog[x.id]&&ES.prog[x.id].on,k=CAT[x.cat]||CAT.Culture;return`<div class="card idea"><span class="it"><span><i class="cat" style="background:${k[0]};color:${k[1]}">${esc(x.cat)}</i> <b>${esc(x.t)}</b></span><small class="muted">${esc(x.n)}</small></span>${ro?(on?'<span class="rs ok">Au programme</span>':""):`<button class="tg${on?" on":""}" data-idea="${esc(x.id)}" aria-pressed="${!!on}">${on?"✓ Au programme":"Ajouter"}</button>`}${infosH(x)}<div class="eb2 il"><a class="btn sm2" href="${esc(gmaps(x.q||x.t+", "+e.nom+", Taiwan"))}" target="_blank" rel="noopener noreferrer">${mic("map",16)}Google Maps</a>${x.geo?`<button class="btn alt sm2" data-mid="${esc(x.id)}">Voir sur la carte</button>`:""}</div></div>`}).join("")}`}
+  <div class="tabs2" role="tablist"><button role="tab" data-pt="prog" aria-selected="${U.pt==="prog"}">Programme (${e.jours.length+added.length})</button><button role="tab" data-pt="idees" aria-selected="${U.pt==="idees"}">Idées (${att.length})</button></div>
+  ${U.pt==="prog"?e.jours.map(j=>`<article class="card dj"><b>${esc(dLong(j.d))}</b><span>${esc(j.t)}</span></article>`).join("")+(added.length?`<h2 class="sec">Ajouté depuis les idées</h2>${added.map(x=>`<div class="card ad"><b>${esc(x.t)}</b>${iSt(x.id)==="fait"?`<span class="rs ok">✓ Fait</span>`:ro?"":`<button class="sm" data-idea="${esc(x.id)}">Retirer</button>`}</div>`).join("")}`:"")
+  :`<p class="small muted">Nos recommandations. ${ro?"Seuls les 2 téléphones du voyage peuvent les ajouter au programme.":"Ajoutez celles qui vous tentent au programme. Ensuite : Fait ou Retirer."}</p>${att.length?"":`<p class="card">Plus aucune idée en attente.</p>`}${att.map(x=>{const on=ES.prog[x.id]&&ES.prog[x.id].on,k=CAT[x.cat]||CAT.Culture;return`<div class="card idea"><span class="it"><span><i class="cat" style="background:${k[0]};color:${k[1]}">${esc(x.cat)}</i> <b>${esc(x.t)}</b></span><small class="muted">${esc(x.n)}</small></span>${ro?(on?'<span class="rs ok">Au programme</span>':""):`<button class="tg${on?" on":""}" data-idea="${esc(x.id)}" aria-pressed="${!!on}">${on?"✓ Au programme":"Ajouter"}</button>`}${infosH(x)}<div class="eb2 il"><a class="btn sm2" href="${esc(gmaps(x.q||x.t+", "+e.nom+", Taiwan"))}" target="_blank" rel="noopener noreferrer">${mic("map",16)}Google Maps</a>${x.geo?`<button class="btn alt sm2" data-mid="${esc(x.id)}">Voir sur la carte</button>`:""}</div>${ro?"":`<div class="eb2 il ist"><button class="btn sm2 ok" data-ist="fait" data-iid="${esc(x.id)}">✓ Fait</button><button class="btn sm2 ko" data-ist="non" data-iid="${esc(x.id)}">✕ Retirer</button></div>`}</div>`}).join("")}${iGrp("fait","Faites")}${iGrp("non","Retirées")}`}
   <p class="small muted" id="eSt" style="text-align:center"></p>`}
 // QR code : une ligne = un nombre hexadécimal, dessiné en noir sur blanc (marge de 4 cases)
 const qrSvg=(m,t)=>{const n=m.length;let p="";m.forEach((h,y)=>[...parseInt(h,16).toString(2).padStart(n,"0")].forEach((c,x)=>{if(c==="1")p+=`M${x+4} ${y+4}h1v1h-1z`}));
@@ -334,6 +338,7 @@ root.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b
   else if(b.dataset.mid){const x=[].concat(...VY.etapes.map(e=>e.idees)).find(x=>x.id===b.dataset.mid);if(x){tab="voy";U.et=null;U.rx=null;U.view="map";delete MS.off[x.cat];mFit([x.geo],14);MS.sel=[x.id];render();const m=$("#tmW");if(m)m.scrollIntoView({block:"start"})}}
   else if(b.dataset.mst){mStage(b.dataset.mst)}
   else if(b.dataset.pt){U.pt=b.dataset.pt;render()}
+  else if(b.dataset.iid){const st=b.dataset.ist;await ideaSet(b.dataset.iid,st==="non"?{st,on:false}:{st})}
   else if(b.dataset.idea){await ideaToggle(b.dataset.idea)}
   else if(b.dataset.etres){tab="voy";U.et=b.dataset.etres;U.pt="prog";U.rx=b.dataset.etres;render()}
   else if(b.dataset.rx){U.rx=U.rx===b.dataset.rx?null:b.dataset.rx;const y=scrollY;render();scrollTo(0,y);const x=document.getElementById("rx-"+U.rx);if(x&&!U.et)x.scrollIntoView({block:"nearest"})}
