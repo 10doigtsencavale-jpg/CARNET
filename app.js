@@ -237,7 +237,7 @@ const qrSvg=(m,t)=>{const n=m.length;let p="";m.forEach((h,y)=>[...parseInt(h,16
 const billetsH=r=>(r.billets||[]).map(([t,c,m])=>`<figure class="qrb"><b>${esc(t)}</b>${qrSvg(m,t)}<figcaption>${esc(c)}</figcaption></figure>`).join("");
 const horH=r=>r.horaires?`<div class="hor">${r.horaires.map(([t,L])=>`<div><b>${esc(t)}</b>${L.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`).join("")}</div>${r.horaires_n?`<p class="small muted">${esc(r.horaires_n)}</p>`:""}`:"";
 function resaInfo(id,r,isT){const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`:"";
-  return`${r.nom?`<b class="t2">${esc(r.nom)}</b>`:""}${kv(r.billets?"Compagnie":isT?"Loueur":"Plateforme",r.plateforme)}${kv("Prix",r.prix)}${isT?"":kv("Petit-déj.",r.petitdej)}${kv("Arrivée",r.arrivee)}${kv("Départ",r.depart)}
+  return`${r.nom?`<b class="t2">${esc(r.nom)}</b>`:""}${kv(r.billets?"Compagnie":isT?(id==="voiture"?"Loueur":"Compagnie"):"Plateforme",r.plateforme)}${kv("Prix",r.prix)}${isT?"":kv("Petit-déj.",r.petitdej)}${kv("Arrivée",r.arrivee)}${kv("Départ",r.depart)}
   ${r.adresse?`<p class="small"><b>Adresse :</b> ${esc(r.adresse)}${r.adresse_zh?`<br><span lang="zh-Hant">${esc(r.adresse_zh)}</span>`:""}</p>`:""}
   ${r.maps?`<a class="btn" href="${esc(r.maps)}" target="_blank" rel="noopener noreferrer">Voir dans Google Maps</a>`:""}
   ${r.tel?`<a class="btn alt" href="tel:${esc(r.tel.replace(/\s/g,""))}">Appeler ${esc(r.tel)}</a>`:""}
